@@ -15,6 +15,8 @@ layout(location=2) in vec3 color;
 layout(location=3) in vec3 attr;
 uniform vec3 eye, offset, angles;
 uniform vec4 lens;
+uniform vec3 dent;
+uniform vec2 framing;
 uniform vec2 tilt;
 out vec3 n, col, world, ray;
 out vec2 uv;
@@ -28,16 +30,29 @@ vec3 model(vec3 v){
 }
 void main(){
  n=model(normal); col=color; uv=attr.xy; mat=int(attr.z+.5);
- world=model(pos)+offset;
+ vec3 warped=pos;
+ if(dent.z>0.){
+  float side=smoothstep(-.18,.97,dent.x*pos.x);
+  float end=smoothstep(.12,2.26,dent.y*pos.z);
+  float crush=side*(.24+.76*end)*dent.z;
+  float crease=sin(pos.z*24.+pos.y*15.);
+  warped.x-=dent.x*crush*(.31+.09*crease);
+  warped.z-=dent.y*crush*end*.57;
+  warped.y+=crush*(.08+.14*crease);
+  n.x+=crush*crease;
+  col*=1.-crush*.7;
+ }
+ world=model(warped)+offset;
  ray=world-eye;
  vec3 p=ray;
  p.xz=rot(-lens.z)*p.xz;
  p.yz=rot(-lens.w)*p.yz;
  p.xy=rot(tilt.x)*p.xy;
  gl_Position=vec4(p.x*lens.x,p.y*lens.y,p.z*1.00024-.16,p.z);
+ gl_Position.xy+=framing*p.z;
  if(mat==99){
   gl_Position=vec4(pos.xy,1.,1.);
-  ray=vec3(pos.xy/lens.xy,1.);
+  ray=vec3((pos.xy-framing)/lens.xy,1.);
   ray.xy=rot(-tilt.x)*ray.xy;
   ray.yz=rot(lens.w)*ray.yz;
   ray.xz=rot(lens.z)*ray.xz;
@@ -134,7 +149,7 @@ function program(){
  gl.useProgram(p);return p
 }
 const shader=gl&&program(), loc=s=>gl&&gl.getUniformLocation(shader,s);
-const uniforms=Object.fromEntries(['eye','offset','angles','lens','tilt','paint','braking'].map(k=>[k,loc(k)]));
+const uniforms=Object.fromEntries(['eye','offset','angles','lens','tilt','paint','braking','dent','framing'].map(k=>[k,loc(k)]));
 if(gl){gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);}
 const aniso=gl&&gl.getExtension('EXT_texture_filter_anisotropic');
 function texture(name,index,source,repeat=false){

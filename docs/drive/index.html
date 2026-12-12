@@ -55,8 +55,6 @@ h1 em{color:var(--acid);font-style:normal}
 .primary:hover{background:#e7ff90}
 .secondary{background:#ffffff12;border:1px solid var(--line);margin-top:10px}
 #overlay{background:#050910a8;backdrop-filter:blur(10px);display:grid;place-items:center;z-index:4}
-#overlay.crashed{background:linear-gradient(135deg,#3e0e0dc4,#050910b8 62%);backdrop-filter:blur(5px)}
-#overlay.crashed h2{color:#ffa185}
 #dialog{width:min(420px,88vw)}
 #stats{font-size:15px;line-height:1.7;color:#e4e6eb;margin-bottom:25px;font-variant-numeric:tabular-nums}
 #info{top:calc(var(--pad) - 8px);background:#09121db8;padding:14px 20px;border-radius:9px;gap:20px;backdrop-filter:blur(12px)}
@@ -107,6 +105,46 @@ small{display:block;letter-spacing:2px;text-transform:uppercase;color:#d7dbe0;fo
  #desc{height:43px}#paint{margin:5px 0 17px}#challenge{padding-bottom:7px}#how{font-size:12px;margin-top:3px}#stats{margin-bottom:12px;line-height:1.35}
  h2{font-size:36px;margin:6px 0 12px}.primary,.secondary{height:43px;font-size:13px}#map{width:85px;height:85px}
 }
+#debris,#wipe{position:absolute;pointer-events:none;inset:0;width:100%;height:100%}
+#debris{z-index:2}
+#wipe{inset:0 -35%;width:170%;z-index:10;background:linear-gradient(90deg,var(--acid) 0 4%,#1d232d 4% 6%,#0b1018 6% 94%,#1d232d 94% 96%,var(--acid) 96%);pointer-events:auto}
+#overlay.crashed{display:flex;align-items:center;padding-left:7vw;background:linear-gradient(90deg,#080c13f7 0%,#0a1019e0 24%,#0a101986 44%,transparent 73%),linear-gradient(0deg,#080e1866,transparent 50%);backdrop-filter:none;animation:fadeIn .45s ease-out both}
+.crashed #dialog{width:min(38vw,505px)}
+.crashed #title{font-size:min(7.5vw,11vh);white-space:nowrap;margin:1vh 0 3vh;letter-spacing:-.06em;color:#fff;-webkit-text-stroke:.02em;animation:slam .4s cubic-bezier(.14,.84,.32,1.08) both}
+.crashed #subtitle{color:#ff8769}
+.crashed #subtitle:before{content:'';width:30px;height:12px;transform:skew(-24deg);background:repeating-linear-gradient(90deg,#ff6746 0 6px,transparent 6px 10px)}
+#results{font-variant-numeric:tabular-nums;animation:slideUp .42s .13s both}
+#scoreRow{display:flex;align-items:end;justify-content:space-between;border-block:1px solid #fff4;padding:2vh 0}
+#scoreRow>div+div{text-align:right;padding-bottom:3px}
+#runScore{display:block;color:var(--acid);font-weight:900;font-size:clamp(26px,3.8vw,62px);line-height:1;letter-spacing:-.04em}
+#runBest{font-size:clamp(16px,1.75vw,30px)}
+#breakdown{display:flex;justify-content:space-between;margin:2.4vh 0 4vh;font-size:clamp(17px,1.65vw,26px)}
+#breakdown div:last-child{text-align:right}
+.crashed #restart,.crashed #home{animation:slideUp .38s .22s backwards}
+.crashed #home{animation-delay:.31s}
+.crashed #restart:after{content:'↻';font-size:26px}
+.crashed #restart:focus-visible{outline-offset:3px}
+#front:not([hidden]) #panel>*{animation:slideUp .5s cubic-bezier(.21,.8,.28,1) backwards}
+#front #panel h1{animation-name:slam;animation-delay:.07s}
+#front #panel #challenge{animation-delay:.12s}
+#front #panel #desc{animation-delay:.16s}
+#front #panel #paint{animation-delay:.2s}
+#front #panel #start{animation-delay:.24s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{opacity:0;translate:0 23px}to{opacity:1;translate:0 0}}
+@keyframes slam{from{opacity:0;translate:-7vw 0;scale:1.2;filter:blur(9px)}to{opacity:1;translate:0 0;scale:1;filter:blur(0)}}
+@media(max-aspect-ratio:1/1){
+ #overlay.crashed{align-items:flex-end;justify-content:center;padding:0 6vw 5vh;background:linear-gradient(0deg,#070b14 18%,#070b14df 40%,transparent 72%)}
+ .crashed #dialog{width:100%;max-width:510px}
+ .crashed #title{font-size:min(14vw,9vh);margin:6px 0 2vh}
+ #runScore{font-size:min(10vw,6vh)}#breakdown{margin:2vh 0}#scoreRow{padding:1.4vh 0}
+}
+@media(max-height:560px) and (orientation:landscape){
+ .crashed #dialog{width:41vw}.crashed #title{font-size:10vh;margin:4px 0 8px}
+ #scoreRow{padding:7px 0}#runScore{font-size:7vh}#breakdown{margin:9px 0 13px;font-size:14px}
+ #results small{font-size:8px;letter-spacing:.08em}.crashed #restart,.crashed #home{height:11vh}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -144,11 +182,24 @@ small{display:block;letter-spacing:2px;text-transform:uppercase;color:#d7dbe0;fo
  <button class="icon" id="cam" aria-label="Switch camera" title="Camera (C)" hidden><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
  <button class="icon" id="pause" aria-label="Pause" title="Pause (Esc)" hidden><svg viewBox="0 0 24 24" style="stroke-width:4"><path d="M8 5v14m8-14v14"/></svg></button>
 </div>
+<canvas id="debris" hidden aria-hidden="true"></canvas>
+<div id="wipe" hidden></div>
 <div id="overlay" hidden><div id="dialog">
  <div class="eyebrow" id="subtitle"></div><h2 id="title">PAUSED</h2>
  <div id="stats"></div>
+ <div id="results" hidden>
+  <div id="scoreRow">
+   <div><small>Final score</small><strong id="runScore">0</strong></div>
+   <div><small>Personal best</small><strong id="runBest"></strong></div>
+  </div>
+  <div id="breakdown">
+   <div><small>Distance</small><strong id="runDist"></strong></div>
+   <div><small>Drifts</small><strong id="runTurns"></strong></div>
+   <div><small>Best streak</small><strong id="runStreak"></strong></div>
+  </div>
+ </div>
  <button class="primary" id="resume">Resume</button><button class="secondary" id="restart">Restart</button><button class="secondary" id="home">Main menu</button>
 </div></div>
 <div id="loading">LOADING THE PASS</div>
-<script src="engine.js?v=7"></script><script src="pass.js?v=7"></script><script src="coupe.js?v=7"></script><script src="render.js?v=7"></script><script src="drive.js?v=7"></script><script src="lite.js?v=7"></script><script src="game.js?v=7"></script>
+<script src="engine.js?v=8"></script><script src="pass.js?v=8"></script><script src="coupe.js?v=8"></script><script src="render.js?v=8"></script><script src="drive.js?v=8"></script><script src="lite.js?v=8"></script><script src="impact.js?v=8"></script><script src="game.js?v=8"></script>
 </body></html>

@@ -55,45 +55,49 @@ function release(){
  keys={};document.querySelectorAll('.down').forEach(b=>b.classList.remove('down'))
 }
 function change(next){
+ if(next==='menu'||next==='drive'){
+  impact=null;
+  debrisLayer.hidden=true;
+ }
  state=next;release();accum=0;prevTime=performance.now();
  if(!gl&&(next==='drive'||next==='menu')){quality=next==='drive'?.65:1;resize()}
  $('loading').hidden=true;$('front').hidden=next!=='menu';
  $('hud').hidden=next!=='drive';$('overlay').hidden=next!=='paused'&&next!=='crashed';
  $('overlay').classList.toggle('crashed',next==='crashed');
- $('cam').hidden=$('pause').hidden=next!=='drive';$('actions').hidden=!$('overlay').hidden;
+ $('cam').hidden=$('pause').hidden=next!=='drive';$('actions').hidden=next!=='menu'&&next!=='drive';
  if(next==='menu')menuOptions();
  mixSound()
 }
+let openingBest=best;
 function start(){
  if(state==='loading')return;
- try{soundSetup()}catch{enabled=false}setup();started=false;
+ try{soundSetup()}catch{enabled=false}setup();openingBest=best;started=false;
  particles.length=0;change('drive');message(touchMode?'Hold GAS to start':'Hold W or ↑ to drive',1.6)
 }
-function endRun(){
- change('crashed');
- summary();
- if(audio&&enabled){
-  crashSound();
-  const t=audio.currentTime;
-  master.gain.cancelScheduledValues(t);
-  master.gain.setValueAtTime(.52,t);
-  master.gain.setTargetAtTime(0,t+.08,.087);
- }
- $('restart').focus();
-}
+function endRun(){startImpact()}
 function summary(){
  const crashed=state==='crashed';
- $('title').textContent=crashed?'CRASHED':'PAUSED';
+ $('title').textContent=crashed?'YOU DIED':'PAUSED';
  $('resume').hidden=crashed;
  $('restart').textContent=crashed?'Try again':'Restart';
  $('restart').classList.toggle('primary',crashed);
  $('restart').classList.toggle('secondary',!crashed);
  $('subtitle').textContent='Drift It  /  Endless';
+ $('stats').hidden=crashed;
+ $('results').hidden=!crashed;
+ if(crashed){
+  $('subtitle').textContent=car.score>openingBest?'New high score':'Wall impact';
+  $('runBest').textContent=best.toLocaleString();
+  $('runTurns').textContent=car.cleared.toLocaleString();
+  $('runStreak').textContent=car.longest.toLocaleString();
+  $('runDist').textContent=(car.s/1000).toFixed(2)+' km';
+  return
+ }
  $('stats').innerText=[
   'Score   '+car.score.toLocaleString()+'    /    Best   '+best.toLocaleString(),
   'Turns cleared   '+car.cleared+' of '+car.turns+'    /    Longest streak   '+car.longest,
   'Distance   '+(car.s/1000).toFixed(2)+' km    /    Top speed   '+Math.round(car.top)+' km/h',
-  crashed?'You hit the wall. Try again from the start.':'Clear the marked drift to bank points. A wall hit ends the run.'
+  'Clear the marked drift to bank points. A wall hit ends the run.'
  ].join('\n')
 }
 function pause(){
@@ -107,7 +111,7 @@ function switchCamera(){
 $('start').onclick=start;
 $('traffic').onclick=()=>{trafficOn=!trafficOn;menuOptions()};
 $('cam').onclick=switchCamera;$('pause').onclick=pause;$('resume').onclick=pause;
-$('restart').onclick=start;$('home').onclick=()=>change('menu');
+$('restart').onclick=()=>leaveResults('drive');$('home').onclick=()=>leaveResults('menu');
 $('sound').onclick=()=>{
  enabled=!enabled;
  if(enabled)soundSetup();
@@ -124,13 +128,18 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='d
 window.addEventListener('keydown',e=>{
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)&&state==='drive')e.preventDefault();
  if(e.repeat)return;
+ if(state==='impact'||state==='wipe'){
+  e.preventDefault();
+  if(state==='impact'&&(e.code==='Enter'||e.code==='Escape'||e.code==='KeyR'))impact.start-=2500;
+  return
+ }
  if(e.code==='Escape'||e.code==='KeyP')pause();
  if(e.code==='KeyC')switchCamera();
  if(e.code==='KeyM')$('sound').click();
  if(e.code==='KeyF')$('fullscreen').click();
- if(e.code==='KeyR'&&(state==='drive'||state==='crashed'))start();
+ if(e.code==='KeyR'&&(state==='drive'||state==='crashed'))leaveResults('drive');
  if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON'){
-  if(state==='menu'||state==='crashed')start();else if(state==='paused')pause()
+  if(state==='menu'||state==='crashed')leaveResults('drive');else if(state==='paused')pause()
  }
  if(state==='drive')keys[e.code]=1
 });
@@ -148,7 +157,7 @@ function input(){
  for(let i of [0,3,9]){
   let pressed=button(i)>.5;
   if(pressed&&!padButtons[i]){
-   if(i===9)pause();else if(i===3)switchCamera();else if(state==='menu')start()
+   if(i===9)pause();else if(i===3)switchCamera();else if(state==='menu'||state==='crashed')leaveResults('drive')
   }
   padButtons[i]=pressed
  }
@@ -225,7 +234,11 @@ function resize(){
  let scale=Math.min(devicePixelRatio||1,1.75,Math.sqrt((gl?2500000:1550000)/(innerWidth*innerHeight)))*quality;
  view.width=Math.max(2,Math.round(innerWidth*scale));view.height=Math.max(2,Math.round(innerHeight*scale))
 }
-window.addEventListener('resize',resize);resize();
+window.addEventListener('resize',()=>{
+ resize();
+ if(impact){sizeDebris();renderImpact(performance.now(),true)}
+});
+resize();
 function frame(now){
  const elapsed=(now-prevTime)/1000,dt=clamp(elapsed,0,.65);prevTime=now;
  let controls=input();
@@ -235,6 +248,7 @@ function frame(now){
    accum+=dt;
    while(accum>=1/120&&state==='drive'){accum-=1/120;driveStep(1/120,controls)}
   }
+  if(state==='impact'){renderImpact(now);requestAnimationFrame(frame);return}
   let c=car;
   draw(c.s,c.x,c.course-heading(c.s),c.v,c.steer,c.brake,c.slide,c.a,camera,false,c.shake,colors[paintIndex],traffic,now/1000);
   if(state==='drive'){smoke(dt);hud();mixSound()}
@@ -246,6 +260,8 @@ function frame(now){
     else if(fps>58&&quality<(gl?.95:.75)){quality+=.07;resize()}
    }
   }
+ }else if(state==='impact'||state==='crashed'){
+  renderImpact(now)
  }else if(state==='menu'){
   draw(180,1.5,0,0,0,0,0,0,0,true,0,colors[paintIndex],[],now/1000)
  }

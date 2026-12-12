@@ -31,7 +31,7 @@ async function loadLite(){
   tints.push(ctx.canvas)
  }
 }
-function drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,cars,time){
+function drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,cars,time,wreck=null){
  const g=flat,w=view.width,h=view.height,ar=w/h,gt=tints[colors.indexOf(paint)]||lite.gt;
  if(menu){
   let portrait=ar<=1,z=Math.max(h/720,w/1280),q=Math.min(w/1280,h/720);
@@ -40,8 +40,13 @@ function drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,cars
   let cx=portrait?w*.5:w*.705,cy=portrait?h*.355:h*.65;
   g.drawImage(gt,0,0,900,399,cx-534*q,cy-150*q,900*q,400*q);return
  }
+ const center=w*(.5+(wreck?.shift||0));
  const hood=cam===2,dist=[6.85,9.7,1.08][cam],height=[2.55,3.95,1.08][cam],ang=heading(s)+yaw*.77;
  let f=Math.min(w*.79,h*((hood?.75:.95)-clamp(speed/72)*.11)),horizon=h*(hood?.45:cam===1?.33:.38)+shake*h*.18*sin(time*98)+accel*h*.001;
+ if(wreck){
+  horizon+=h*(wreck.reveal*.048-wreck.rise)+wreck.jolt*h*.12;
+  f*=1+.18*wreck.reveal;
+ }
  const s0=s-dist/Math.max(1,stretch(s)),slope0=slope(s)+yaw;
  const z0=Y(s),G=grade(s)*stretch(s);
  const bgWidth=Math.max(w*1.85,h*3.35),bgHeight=bgWidth/3;
@@ -49,7 +54,7 @@ function drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,cars
  g.drawImage(lite.peaks,w*.5-bgWidth*(.5+ang*.265),horizon-bgHeight*.715,bgWidth,bgHeight);
  function project(z){
   let d=(z-s0)*stretch(s),u=f/Math.max(.35,d);
-  return [w*.5+u*((X(z)-X(s)-slope0*(z-s))/stretch(s)-x),horizon+u*(height-(Y(z)-z0-G*(z-s))),u]
+  return [center+u*((X(z)-X(s)-slope0*(z-s))/stretch(s)-x),horizon+u*(height-(Y(z)-z0-G*(z-s))),u]
  }
  function quad(color,p,q,l,r,y=0,y2=y){
   g.fillStyle=color;g.beginPath();
@@ -104,7 +109,23 @@ function drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,cars
  else{
   const k=Math.round(clamp((yaw+slip)*11,-3,3)),size=Math.min(h/720,w/850)*(cam===1?.69:1)*(1-clamp(speed/74)*.105);
   let y=h*(cam===1?.77:.84)+accel*.9*size;
-  g.save();g.translate(w*.5,y);g.rotate(steer*.024);sprite(gt,k+3,0,0,size);
+  g.save();
+  if(wreck){
+   y-=h* wreck.rise+size*100*wreck.lift;
+   const scale=1+.24*wreck.reveal;
+   g.translate(center,y);g.rotate(wreck.tilt);g.scale(scale,scale);
+   // Fold the struck quarter inward in narrow strips of the baked car atlas.
+   for(let i=0;i<540;i+=3){
+    const offset=(i-270)*wreck.side;
+    const crush=clamp((offset-27)/120)*wreck.crush;
+    const crease=sin(i*.14);
+    const inset=crush*(33+crease*3);
+    g.drawImage(gt,i,600+340*(k+3),3,340,
+     (i-270-wreck.side*inset)*size,(-227+crush*(8+8*crease))*size,4.4*size,340*size);
+   }
+  }else{
+   g.translate(center,y);g.rotate(steer*.024);sprite(gt,k+3,0,0,size);
+  }
   if(brake){
    for(let side of [-1,1]){
     let cx=(side*76-22*k)*size,cy=-98*size,rad=55*size,light=g.createRadialGradient(cx,cy,0,cx,cy,rad);

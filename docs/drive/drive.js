@@ -77,7 +77,10 @@ function wallContact(c){
    const cornerZ=z+dz*lateral-dx*forward;
    const cornerX=x+dx*lateral+dz*forward;
    const clearance=(cornerX-X(cornerZ))/stretch(cornerZ);
-   if(abs(clearance)>=railOffset)return true;
+   if(abs(clearance)>=railOffset){
+    c.contact={side:Math.sign(clearance),end,speed:c.v};
+    return true;
+   }
   }
  }
  return false;

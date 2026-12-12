@@ -117,14 +117,26 @@ shadow.quad([-2.7,.028,-4.15],[1.22,.028,-4.15],[1.22,.028,2.4],[-2.7,.028,2.4],
 shadow.upload();
 for(let k of [-1,1])glow.quad([k*.61-.55,.93,-2.333],[k*.61+.55,.93,-2.333],[k*.61+.55,.426,-2.333],[k*.61-.55,.426,-2.333],white,11,-1,-1,1,1);
 glow.upload();
-function vehicle(s,x,yaw,color,spin,steer=0,brake=0,roll=0,pitch=0){
+function vehicle(s,x,yaw,color,spin,steer=0,brake=0,roll=0,pitch=0,wreck=null){
  let origin=point(s,x),a=heading(s)+yaw,g=grade(s),angle=[a,g+pitch,roll];
  gl.uniform3fv(uniforms.paint,color);gl.uniform1f(uniforms.braking,brake);
  gl.enable(gl.BLEND);gl.depthMask(false);shadow.draw(origin,[a,g,0]);gl.depthMask(true);gl.disable(gl.BLEND);
+ if(wreck){
+  gl.uniform3f(uniforms.dent,wreck.side,wreck.end,wreck.crush);
+  origin[1]+=wreck.lift;
+ }
  body.draw(origin,angle);
+ gl.uniform3f(uniforms.dent,0,0,0);
  for(let k of [-1,1])for(let z of [-1.42,1.42]){
   let dx=k*(z<0?.864:.835);
+  if(wreck&&k===wreck.side&&z*wreck.end>0){
+   // Suspension collapses on the struck corner.
+   dx*=1-.28*wreck.crush;
+   tire.draw(add(origin,[dx*cos(a)+z*sin(a),.35+z*g,z*cos(a)-dx*sin(a)]),
+    [a+(k<0?PI:0)+k*.62*wreck.crush,k*spin,k*.69*wreck.crush]);
+   continue
+  }
   tire.draw(add(origin,[dx*cos(a)+z*sin(a),.358+z*g,z*cos(a)-dx*sin(a)]),[a+(k<0?PI:0)+(z>0?steer:0),k*spin,0])
  }
- gl.enable(gl.BLEND);gl.depthMask(false);glow.draw(origin,angle);gl.depthMask(true);gl.disable(gl.BLEND)
+ gl.enable(gl.BLEND);gl.depthMask(false);if(!wreck||wreck.crush<.45)glow.draw(origin,angle);gl.depthMask(true);gl.disable(gl.BLEND)
 }
