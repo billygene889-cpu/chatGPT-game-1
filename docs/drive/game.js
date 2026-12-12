@@ -236,7 +236,7 @@ function frame(now){
    while(accum>=1/120&&state==='drive'){accum-=1/120;driveStep(1/120,controls)}
   }
   let c=car;
-  draw(c.s,c.x,atan(c.lat/Math.max(7,abs(c.v))),c.v,c.steer,c.brake,c.slide,c.a,camera,false,c.shake,colors[paintIndex],traffic,now/1000);
+  draw(c.s,c.x,c.course-heading(c.s),c.v,c.steer,c.brake,c.slide,c.a,camera,false,c.shake,colors[paintIndex],traffic,now/1000);
   if(state==='drive'){smoke(dt);hud();mixSound()}
   if(elapsed>0&&elapsed<1){
    timing+=elapsed;frames++;

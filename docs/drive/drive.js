@@ -46,7 +46,7 @@ function driftScore(c){
  }
 }
 function newCar(){
- return {s:0,x:0,v:0,lat:0,steer:0,slide:0,a:0,gear:1,rpm:930,shift:0,elapsed:0,score:0,streak:0,longest:0,turns:0,cleared:0,bend:nextBend(34),furthest:0,scoring:false,hits:0,crashed:false,shake:0,cool:0,brake:0,gas:0,passed:0,top:0,back:0}
+ return {s:0,x:0,course:heading(0),v:0,lat:0,steer:0,slide:0,a:0,gear:1,rpm:930,shift:0,elapsed:0,score:0,streak:0,longest:0,turns:0,cleared:0,bend:nextBend(34),furthest:0,scoring:false,hits:0,crashed:false,shake:0,cool:0,brake:0,gas:0,passed:0,top:0,back:0}
 }
 let car=newCar(),traffic=[],camera=0,paintIndex=0,trafficOn=false;
 function setup(){
@@ -69,7 +69,7 @@ function wallContact(c){
  // Test all four corners of the rotated car against the rail at each
  // corner's position, so a swinging bumper can hit before the center does.
  const [x,,z]=point(c.s,c.x);
- const yaw=heading(c.s)+atan(c.lat/Math.max(7,abs(c.v)))+c.slide;
+ const yaw=c.course+c.slide;
  const lateral=cos(yaw),forward=sin(yaw);
  for(const side of [-1,1]){
   for(const end of [-1,1]){
@@ -106,7 +106,6 @@ function driveStep(dt,input){
   else if(c.gear>1&&R<3900){c.gear--;c.shift=.118}
  }
  c.rpm=sample(c.rpm,clamp(Math.max(revs(),910+c.gas*2020),900,7900),dt*15);
- const curvature=(heading(c.s+2)-heading(c.s-2))/(4*stretch(c.s));
  const sliding=input.hand>.1&&v>6&&!reverse;
  const difficulty=difficultyAt(c.s);
  const grip=(abs(c.x)>3.56?.8:1)*(sliding?.9-.105*difficulty:1);
@@ -125,26 +124,19 @@ function driveStep(dt,input){
  c.v=Math.sign(c.v)*Math.max(0,abs(c.v)-dt*stopping);
  if(old*c.v<0)c.v=0;
  c.a=sample(c.a,(c.v-old)/dt,dt*8);
- // Lateral acceleration is limited by the friction circle. Steering assist
- // supplies a portion of the cornering force, then tapers off at high speed.
- let demand=curvature*v*v,limit=sqrt(Math.max(12,(11.8*grip)**2-(c.a*.76)**2));
- let assist=1-.42*clamp((v-17)/30);
- let command=c.steer*Math.min(v*v*.185,14.5)*sign;
- // While sliding, steering rotates the body and trims the line instead of
- // pushing straight into the inside barrier. Countersteering unwinds it.
- if(sliding){
-  assist=.96-.18*difficulty;
-  command=2.55*c.steer-1.38*c.x;
-  limit+=1.45-.72*difficulty
- }
- let lateral=clamp(command+demand*assist,-limit,limit)-demand;
- c.lat+=dt*lateral;
- c.lat*=exp(-dt*(sliding?1.65:1.92));c.lat=clamp(c.lat,-v*.55,v*.55);
- const target=sliding?(.29+clamp(v/38)*.16)*c.steer:.032*c.steer;
+ // Steering changes the direction of travel in world space. The road
+ // underneath the car has no effect on that heading.
+ const lateralLimit=sqrt(Math.max(12,(11.8*grip)**2-(c.a*.76)**2));
+ const steeringGain=sliding?mix(.022,.017,difficulty):mix(.115,.048,clamp(v/36));
+ const lateralForce=clamp(c.steer*v*v*steeringGain,-lateralLimit,lateralLimit);
+ c.course+=dt*sign*lateralForce/Math.max(1,v);
+ const target=sliding?(.29+clamp(v/38)*.16)*clamp(c.steer*5.5,-1,1):.032*c.steer;
  c.slide=sample(c.slide,target*clamp(v/11),dt*(sliding?5.2:3.6));
- c.x+=c.lat*dt;
- c.s+=c.v*dt*cos(atan(c.lat/Math.max(1,v)))/stretch(c.s);
- if(c.s<0){c.v=0;c.s=0}
+ const [worldX,,worldZ]=point(c.s,c.x);
+ c.s=Math.max(0,worldZ+cos(c.course)*c.v*dt);
+ c.x=(worldX+sin(c.course)*c.v*dt-X(c.s))/stretch(c.s);
+ c.lat=c.v*sin(c.course-heading(c.s));
+ if(c.s===0&&c.v<0)c.v=0;
  c.top=Math.max(c.top,speed);
  if(wallContact(c)){crash(c);return}
  for(let t of traffic){
@@ -156,7 +148,7 @@ function driveStep(dt,input){
    if(4.52-abs(dz)<1.97-abs(dx)&&dz>0){
     hit(abs(c.v-t.v));c.v=Math.min(c.v,t.v*.81);c.s=t.s-4.56/stretch(c.s)
    }else if(dz>0||abs(dx)>1.5){
-    hit(abs(c.lat)+1);c.lat=-c.lat*.3;c.x=t.x+Math.sign(dx||1)*1.99;c.v*=.96
+    hit(abs(c.lat)+1);c.course-=.09*Math.sign(c.lat);c.x=t.x+Math.sign(dx||1)*1.99;c.v*=.96
    }else{t.s=c.s-4.6/stretch(c.s)}
   }
   if(dz<-4.6&&dz>-6&&!t.passed&&c.v>t.v){t.passed=true;c.passed++}
