@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id), view=$('world');
 const gl=view.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
-if(!gl){$('loading').textContent='Enable graphics acceleration in your browser and reload to drive in WebGL 2.';throw Error('WebGL 2 unavailable')}
+const flat=gl?null:view.getContext('2d');
 const {sin,cos,atan,abs,PI,sqrt,hypot,exp}=Math, clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x)), mix=(a,b,t)=>a+(b-a)*t;
 const add=(a,b)=>a.map((x,i)=>x+b[i]), sub=(a,b)=>a.map((x,i)=>x-b[i]), mul=(a,k)=>a.map(x=>x*k);
 function unit(v){return mul(v,1/(hypot(...v)||1))}
@@ -58,7 +58,7 @@ vec3 sky(vec3 d){
  vec2 p=vec2(.54+atan(d.x,d.z)*.41,.715-asin(clamp(d.y,-1.,1.))*1.34);
  if(p.x>1.)p.x=1.-.046*(1.-exp(-19.*(p.x-1.)));else p.x=abs(p.x);
  vec3 c=texture(peaks,clamp(p,0.001,.999)).rgb;
- return mix(c,vec3(.125,.32,.51),smoothstep(.0,.72,-p.y));
+ return mix(c,vec3(.164,.374,.597),smoothstep(-.065,.115,-p.y));
 }
 float band(float x,float w){float f=max(.001,fwidth(x)*.65);return 1.-smoothstep(w-f,w+f,abs(x));}
 void main(){
@@ -133,10 +133,10 @@ function program(){
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
  gl.useProgram(p);return p
 }
-const shader=program(), loc=s=>gl.getUniformLocation(shader,s);
+const shader=gl&&program(), loc=s=>gl&&gl.getUniformLocation(shader,s);
 const uniforms=Object.fromEntries(['eye','offset','angles','lens','tilt','paint','braking'].map(k=>[k,loc(k)]));
-gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
+if(gl){gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);}
+const aniso=gl&&gl.getExtension('EXT_texture_filter_anisotropic');
 function texture(name,index,source,repeat=false){
  gl.activeTexture(gl.TEXTURE0+index);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
@@ -161,7 +161,7 @@ class Mesh{
    this.quad(p(1,1,s),p(-1,1,s),p(-1,-1,s),p(1,-1,s),color,m)
   }
  }
- upload(){
+ upload(){if(!gl){this.v=null;return this}
   this.va=gl.createVertexArray();gl.bindVertexArray(this.va);
   this.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.v),gl.STATIC_DRAW);
@@ -196,7 +196,7 @@ function materials(){
  }
  texture('signs',4,g.canvas)
 }
-async function assets(){
+async function assets(){if(!gl)return loadLite();
  materials();groundTextures();
  await Promise.all(['peaks','forest'].map(async (k,i)=>{
   let im=new Image();im.src=k+'.webp';await im.decode();texture(k,i,im,i>=2)

@@ -1,6 +1,7 @@
 'use strict';
 const finish=gantry(true),split=gantry(false);
 function draw(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,traffic,race,time){
+ if(!gl)return drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,traffic,race,time);
  let aspect=view.width/view.height,H=heading(s),G=grade(s),eye,pan,pitch,zoom,roll=0;
  let car=point(s,x),turn=yaw+slip;
  if(menu){
