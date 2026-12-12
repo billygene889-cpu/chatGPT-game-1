@@ -58,7 +58,8 @@ function release(){
  keys={};document.querySelectorAll('.down').forEach(b=>b.classList.remove('down'))
 }
 function change(next){
- state=next;release();accum=0;
+ state=next;release();accum=0;prevTime=performance.now();
+ if(!gl&&(next==='drive'||next==='menu')){quality=next==='drive'?.65:1;resize()}
  $('loading').hidden=true;$('front').hidden=next!=='menu';
  $('hud').hidden=next!=='drive';$('overlay').hidden=next!=='paused'&&next!=='end';
  $('cam').hidden=$('pause').hidden=next!=='drive';$('actions').hidden=!$('overlay').hidden;
@@ -178,12 +179,12 @@ function hud(){
 }
 let quality=1,timing=0,frames=0;
 function resize(){
- let scale=Math.min(devicePixelRatio||1,1.75,Math.sqrt(2500000/(innerWidth*innerHeight)))*quality;
+ let scale=Math.min(devicePixelRatio||1,1.75,Math.sqrt((gl?2500000:1550000)/(innerWidth*innerHeight)))*quality;
  view.width=Math.max(2,Math.round(innerWidth*scale));view.height=Math.max(2,Math.round(innerHeight*scale))
 }
 window.addEventListener('resize',resize);resize();
 function frame(now){
- const elapsed=(now-prevTime)/1000,dt=clamp(elapsed,0,.09);prevTime=now;
+ const elapsed=(now-prevTime)/1000,dt=clamp(elapsed,0,.65);prevTime=now;
  let controls=input();
  if(state==='drive'){
   if(controls.gas)started=true;
@@ -194,12 +195,12 @@ function frame(now){
   let c=car;
   draw(c.s,c.x,atan(c.lat/Math.max(7,abs(c.v))),c.v,c.steer,c.brake,c.slide,c.a,camera,false,c.shake,colors[paintIndex],traffic,race,now/1000);
   hud();mixSound();
-  if(elapsed<.25){
+  if(elapsed>0&&elapsed<1){
    timing+=elapsed;frames++;
-   if(frames>=65){
+   if(frames>=65||timing>1.5){
     let fps=frames/timing;timing=frames=0;
-    if(fps<40&&quality>.61){quality-=.14;resize()}
-    else if(fps>58&&quality<.95){quality+=.07;resize()}
+    if(fps<40&&quality>(gl?.61:.49)){quality-=.14;resize()}
+    else if(fps>58&&quality<(gl?.95:.75)){quality+=.07;resize()}
    }
   }
  }else if(state==='menu'){

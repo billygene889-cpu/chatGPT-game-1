@@ -6,6 +6,9 @@ async function loadLite(){
  await Promise.all(['pass','gt','peaks','forest'].map(async k=>{
   let img=new Image();img.src=k+'.webp';await img.decode();lite[k]=img
  }));
+ lite.trees=[64,160,320,640].map(height=>Array.from({length:4},(_,i)=>{
+  const ctx=surface(height/2,height);ctx.drawImage(lite.forest,i*320+2,0,315,640,0,0,height/2,height);return ctx.canvas
+ }));
  let g=surface(600,600),im=g.createImageData(600,600),r=rng(33);
  for(let i=0;i<im.data.length;i+=4){
   let n=r()*255;im.data.set([n,n,n,46],i)
@@ -56,8 +59,8 @@ function drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,cars
  function sprite(img,i,cx,bottom,size){
   g.drawImage(img,0,600+340*i,540,340,cx-270*size,bottom-227*size,540*size,340*size)
  }
- let far=Math.ceil(s0+360),p=project(far);
- for(let z=far-1;z>s0;z--){
+ let far=Math.ceil((s0+252)/12)*12,p=project(far),prevZ=far;
+ for(let z=far-12;z>s0;z-=z-s0>108?12:z-s0>48?6:z-s0>24?3:1){
   let q=project(z),u=q[2],dy=q[1]-p[1]+1;
   if(dy>0){
    g.fillStyle='#706943';g.fillRect(0,p[1],w,dy);if(u>6)g.drawImage(lite.stone,0,((z%10+10)%10)*60,600,60,0,p[1],w,dy);
@@ -68,7 +71,7 @@ function drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,cars
     quad('#e8e4d8',p,q,4.08*k,4.22*k);
     quad('#11142564',p,q,4.55*k,5*k)
    }
-   if((z%12+12)%12<4)quad('#eeeade',p,q,-.08,.08);
+   if(z-s0<100&&(z%12+12)%12<4)quad('#eeeade',p,q,-.08,.08);
    if(sin(z*.24)+sin(z*.53)>.9)quad('#0a162a33',p,q,-5,5)
   }
   if(z%3===0){
@@ -76,10 +79,10 @@ function drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,cars
    for(let k of [-1,1]){
     for(let j of [1,0]){
      let sz=u*(6+random()*10),tx=q[0]+u*k*(7.6+random()*6+j*15);
-     if(j===0&&sin(z*.044+k)<-.34)continue;
+     if((j===0&&sin(z*.044+k)<-.34)||(j===1&&z-s0>65))continue;
      if(tx+sz*.27<0||tx-sz*.27>w||sz>h*4)continue;
      g.fillStyle="#181e244d";g.beginPath();g.ellipse(tx-sz*.10,q[1],sz*.19,sz*.017,0,0,6.284);g.fill();let i=Math.floor(random()*(sin(z*.031)<0?2:4));
-     g.drawImage(lite.forest,i*320+2,0,315,640,tx-sz*.25,q[1]-sz*.91,sz*.5,sz)
+     g.drawImage(lite.trees[sz<100?0:sz<220?1:sz<480?2:3][i],tx-sz*.25,q[1]-sz*.91,sz*.5,sz)
     }
    }
   }
@@ -92,14 +95,14 @@ function drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,cars
    quad('#555558',p,q,k*4.8,k*4.8,.44,.68);
    quad('#b2aca7',p,q,k*4.8,k*4.8,.64,.715)
   }
-  if(race&&z>0&&z%1000===0&&z<=5000){
+  if(race&&Math.ceil(z/1000)*1000<prevZ&&z>0&&z<=5000){
    g.fillStyle='#d6ff43';g.fillRect(q[0]-5.3*u,q[1]-6*u,u*10.6,u*1.2);
-   g.font='900 '+u*.84+'px Arial';g.fillStyle='#111';g.textAlign='center';g.fillText(z===5000?'FINISH':z/1000+' KM',q[0],q[1]-u*5.08)
+   g.font='900 '+u*.84+'px Arial';g.fillStyle='#111';g.textAlign='center';g.fillText(z>4980?'FINISH':Math.ceil(z/1000)+' KM',q[0],q[1]-u*5.08)
   }
-  if(z>s+1)for(let t of cars)if(t.s>=z&&t.s<z+1){
+  if(z>s+1)for(let t of cars)if(t.s>=z&&t.s<prevZ){
    let [cx,b,d]=project(t.s);sprite(tints[colors.indexOf(t.paint)],3,cx+d*t.x,b,d/126)
   }
-  p=q
+  prevZ=z;p=q
  }
  if(hood)g.drawImage(gt,0,400,1280,200,0,h*.774,w,h*.226);
  else{
