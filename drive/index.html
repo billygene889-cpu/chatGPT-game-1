@@ -55,6 +55,8 @@ h1 em{color:var(--acid);font-style:normal}
 .primary:hover{background:#e7ff90}
 .secondary{background:#ffffff12;border:1px solid var(--line);margin-top:10px}
 #overlay{background:#050910a8;backdrop-filter:blur(10px);display:grid;place-items:center;z-index:4}
+#overlay.crashed{background:linear-gradient(135deg,#3e0e0dc4,#050910b8 62%);backdrop-filter:blur(5px)}
+#overlay.crashed h2{color:#ffa185}
 #dialog{width:min(420px,88vw)}
 #stats{font-size:15px;line-height:1.7;color:#e4e6eb;margin-bottom:25px;font-variant-numeric:tabular-nums}
 #info{top:calc(var(--pad) - 8px);background:#09121db8;padding:14px 20px;border-radius:9px;gap:20px;backdrop-filter:blur(12px)}
@@ -114,7 +116,7 @@ small{display:block;letter-spacing:2px;text-transform:uppercase;color:#d7dbe0;fo
  <div id="panel">
   <div class="eyebrow"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg> Dolomites &nbsp;/&nbsp; Italy</div>
   <h1>DRIFT <em>IT</em></h1>
-  <div id="challenge"><b>Drift every turn</b><p id="how">Steer into each bend and hold Space. Drift 18 m without hitting the rails to keep your streak.</p></div>
+  <div id="challenge"><b>Drift every turn</b><p id="how">Steer into each bend and hold Space. Go farther for tighter bends and longer drifts. Hit a rail and the run ends.</p></div>
   <div id="desc"><span id="route">Best score 0</span><button id="traffic" aria-pressed="false">Traffic off</button></div>
   <div id="paint"><label>PAINT</label></div>
   <button class="primary" id="start">Start drifting<svg viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
@@ -148,5 +150,5 @@ small{display:block;letter-spacing:2px;text-transform:uppercase;color:#d7dbe0;fo
  <button class="primary" id="resume">Resume</button><button class="secondary" id="restart">Restart</button><button class="secondary" id="home">Main menu</button>
 </div></div>
 <div id="loading">LOADING THE PASS</div>
-<script src="engine.js?v=5"></script><script src="pass.js?v=5"></script><script src="coupe.js?v=5"></script><script src="render.js?v=5"></script><script src="drive.js?v=5"></script><script src="lite.js?v=5"></script><script src="game.js?v=5"></script>
+<script src="engine.js?v=6"></script><script src="pass.js?v=6"></script><script src="coupe.js?v=6"></script><script src="render.js?v=6"></script><script src="drive.js?v=6"></script><script src="lite.js?v=6"></script><script src="game.js?v=6"></script>
 </body></html>

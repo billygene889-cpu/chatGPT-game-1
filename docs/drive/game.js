@@ -41,7 +41,7 @@ function mixSound(){
 function message(text,sec){$('toast').textContent=text;$('toast').hidden=false;toastUntil=car.elapsed+sec}
 const touchMode=matchMedia('(pointer: coarse)').matches;
 function menuOptions(){
- if(touchMode)$('how').textContent='Steer into each bend and hold DRIFT. Slide 18 m without hitting the rails to keep your streak.';
+ if(touchMode)$('how').textContent='Steer into each bend and hold DRIFT. Go farther for tighter bends and longer drifts. Hit a rail and the run ends.';
  $('traffic').textContent=trafficOn?'Traffic on':'Traffic off';
  $('traffic').setAttribute('aria-pressed',trafficOn);
  $('route').textContent='Best score   '+best.toLocaleString();
@@ -58,7 +58,8 @@ function change(next){
  state=next;release();accum=0;prevTime=performance.now();
  if(!gl&&(next==='drive'||next==='menu')){quality=next==='drive'?.65:1;resize()}
  $('loading').hidden=true;$('front').hidden=next!=='menu';
- $('hud').hidden=next!=='drive';$('overlay').hidden=next!=='paused';
+ $('hud').hidden=next!=='drive';$('overlay').hidden=next!=='paused'&&next!=='crashed';
+ $('overlay').classList.toggle('crashed',next==='crashed');
  $('cam').hidden=$('pause').hidden=next!=='drive';$('actions').hidden=!$('overlay').hidden;
  if(next==='menu')menuOptions();
  mixSound()
@@ -68,14 +69,31 @@ function start(){
  try{soundSetup()}catch{enabled=false}setup();started=false;
  particles.length=0;change('drive');message(touchMode?'Hold GAS to start':'Hold W or ↑ to drive',1.6)
 }
+function endRun(){
+ change('crashed');
+ summary();
+ if(audio&&enabled){
+  crashSound();
+  const t=audio.currentTime;
+  master.gain.cancelScheduledValues(t);
+  master.gain.setValueAtTime(.52,t);
+  master.gain.setTargetAtTime(0,t+.08,.087);
+ }
+ $('restart').focus();
+}
 function summary(){
- $('title').textContent='PAUSED';
+ const crashed=state==='crashed';
+ $('title').textContent=crashed?'CRASHED':'PAUSED';
+ $('resume').hidden=crashed;
+ $('restart').textContent=crashed?'Try again':'Restart';
+ $('restart').classList.toggle('primary',crashed);
+ $('restart').classList.toggle('secondary',!crashed);
  $('subtitle').textContent='Drift It  /  Endless';
  $('stats').innerText=[
   'Score   '+car.score.toLocaleString()+'    /    Best   '+best.toLocaleString(),
   'Turns cleared   '+car.cleared+' of '+car.turns+'    /    Longest streak   '+car.longest,
   'Distance   '+(car.s/1000).toFixed(2)+' km    /    Top speed   '+Math.round(car.top)+' km/h',
-  'Drift 18 m into the marked turn. Avoid hits until the exit to bank your points.'
+  crashed?'You hit the wall. Try again from the start.':'Clear the marked drift to bank points. A wall hit ends the run.'
  ].join('\n')
 }
 function pause(){
@@ -110,9 +128,9 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyC')switchCamera();
  if(e.code==='KeyM')$('sound').click();
  if(e.code==='KeyF')$('fullscreen').click();
- if(e.code==='KeyR'&&state==='drive')start();
+ if(e.code==='KeyR'&&(state==='drive'||state==='crashed'))start();
  if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON'){
-  if(state==='menu')start();else if(state==='paused')pause()
+  if(state==='menu'||state==='crashed')start();else if(state==='paused')pause()
  }
  if(state==='drive')keys[e.code]=1
 });
@@ -164,17 +182,17 @@ function hud(){
  let c=car,kmh=abs(c.v)*3.6;
  $('speed').textContent=Math.round(kmh);$('gear').textContent=c.v<0?'R':c.gear;
  $('rpm').style.width=c.rpm/79+'%';$('rpm').style.background=c.rpm>6900?'#ff5b36':'';
- const b=c.bend,dist=Math.ceil(b.entry-c.s),inside=dist<=0,ok=b.metres>=goal;
+ const b=c.bend,dist=Math.ceil(b.entry-c.s),inside=dist<=0,ok=b.metres>=b.goal;
  const side=b.dir>0?'RIGHT ↱':'↰ LEFT',key=touchMode?'DRIFT':'SPACE';
  $('points').textContent=c.score.toLocaleString();
  $('metric').textContent=c.streak;
  $('guide').textContent=b.broken?'Turn lost':side+(inside?'':'  '+dist+' m');
  $('bonus').textContent=b.broken?'':('×'+Math.min(5,c.streak+1));
  $('corner').classList.toggle('failed',b.broken);
- $('fill').style.width=(b.broken?0:100*clamp(b.metres/goal))+'%';
- $('meters').textContent=b.broken?'':ok?'+'+(Math.round(b.points)*Math.min(5,c.streak+1)).toLocaleString():(Math.floor(b.metres)+' / '+goal+' m');
+ $('fill').style.width=(b.broken?0:100*clamp(b.metres/b.goal))+'%';
+ $('meters').textContent=b.broken?'':ok?'+'+(Math.round(b.points)*Math.min(5,c.streak+1)).toLocaleString():(Math.floor(b.metres)+' / '+b.goal+' m');
  $('tip').textContent=b.broken?'Next turn in '+Math.ceil(b.exit-c.s)+' m':
-  !inside?'Turn + '+key:kmh<29?'Get above 29 km/h':c.scoring?(ok?'Clean exit to bank':'Drifting  '+Math.round(abs(c.slide)*180/PI)+'°'):
+  !inside?'Turn + '+key:c.v<b.minSpeed?'Reach '+Math.ceil(b.minSpeed*3.6)+' km/h':c.scoring?(ok?'Clean exit to bank':'Drifting  '+Math.round(abs(c.slide)*180/PI)+'°'):
   ok?'Hold a clean line':c.slide*b.dir<-.13?'Switch direction':'Steer + hold '+key;
  $('toast').hidden=c.elapsed>toastUntil;
  mapDraw()
@@ -219,7 +237,7 @@ function frame(now){
   }
   let c=car;
   draw(c.s,c.x,atan(c.lat/Math.max(7,abs(c.v))),c.v,c.steer,c.brake,c.slide,c.a,camera,false,c.shake,colors[paintIndex],traffic,now/1000);
-  smoke(dt);hud();mixSound();
+  if(state==='drive'){smoke(dt);hud();mixSound()}
   if(elapsed>0&&elapsed<1){
    timing+=elapsed;frames++;
    if(frames>=65||timing>1.5){

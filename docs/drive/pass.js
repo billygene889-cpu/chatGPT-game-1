@@ -33,9 +33,12 @@ function groundTextures(){
  }
 }
 // Road coordinates are longitudinal station in metres and offset across the pavement.
+// Tighten the bends gradually and cap it so runs stay playable.
+const difficultyAt=s=>1-Math.exp(-Math.max(0,s-140)/1350);
+const railOffset=4.78;
 function X(s){
  const z=s-34;
- return 16*sin(z/44+.36*sin(z/111)+.12*sin(z/67))
+ return (16+8*difficultyAt(s))*sin(z/44+.36*sin(z/111)+.12*sin(z/67))
 }
 const Y=s=>4*sin(s/125-.7)+1.15*sin(s/58+.5)+10*sin(s/298+2.9);
 const slope=s=>(X(s+1)-X(s-1))*.5, stretch=s=>hypot(1,slope(s)), heading=s=>atan(slope(s));

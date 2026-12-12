@@ -87,13 +87,13 @@ function drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,cars
    }
   }
   for(let k of [-1,1]){
-   let tx=q[0]+4.8*k*u;
+   let tx=q[0]+railOffset*k*u;
    if(z%4===0){
     g.fillStyle='#565658';g.fillRect(tx-.06*u,q[1]-.74*u,.12*u,.74*u);
     g.fillStyle='#ff6a30';g.fillRect(tx-.055*u,q[1]-.84*u,.11*u,.1*u)
    }
-   quad('#555558',p,q,k*4.8,k*4.8,.44,.68);
-   quad('#b2aca7',p,q,k*4.8,k*4.8,.64,.715)
+   quad('#555558',p,q,k*railOffset,k*railOffset,.44,.68);
+   quad('#b2aca7',p,q,k*railOffset,k*railOffset,.64,.715)
   }
   if(z>s+1)for(let t of cars)if(t.s>=z&&t.s<prevZ){
    let [cx,b,d]=project(t.s);sprite(tints[colors.indexOf(t.paint)],3,cx+d*t.x,b,d/126)
