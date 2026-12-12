@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<title>VELOCE • Alpine Drive</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none}
+:root{--acid:#d6ff43;--line:#ffffff4d;--pad:clamp(20px,4vw,78px)}
+body{margin:0;background:#10141a;color:#fff;font:600 15px Arial,Helvetica,sans-serif;overflow:hidden}
+#world,#vignette,#front,#loading,#hud,#overlay{position:absolute;inset:0;width:100%;height:100%}
+#vignette{pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 48%,#0b081333 100%),linear-gradient(#39304122,transparent 16%,transparent 80%,#07070f38)}
+[hidden]{display:none!important}
+#front{background:linear-gradient(90deg,#080d16e8 0%,#091019ab 23%,#11172230 49%,transparent 68%),linear-gradient(0deg,#05091493,transparent 20%);display:flex;align-items:center;padding-left:calc(var(--pad)*1.55)}
+#loading{display:grid;place-items:center;z-index:5;background:#0d1016;color:var(--acid);letter-spacing:.18em;text-align:center;padding:25px}
+#actions,#brand,#info,#foot{position:absolute;display:flex;align-items:center;gap:10px}
+#brand,#info{top:var(--pad);left:var(--pad)}
+#brand{letter-spacing:3px;font-size:12px;gap:15px}
+#brand svg{width:50px;color:var(--acid)}
+#actions{top:calc(var(--pad) - 8px);right:var(--pad);z-index:3}
+#foot{bottom:var(--pad);left:var(--pad);right:var(--pad);gap:24px;font-size:12px;color:#ffffffdc}
+#foot span{display:flex;gap:6px;align-items:center}
+#foot strong{margin-left:auto;letter-spacing:2px;font-size:11px}
+kbd{font:700 11px Arial;display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 6px;border:1px solid var(--line);border-radius:4px;background:#ffffff12}
+button{font:inherit;border:0;color:inherit;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:background .16s,transform .16s,color .16s}
+button:focus-visible{outline:2px solid white;outline-offset:4px}
+button:active{transform:scale(.96)}
+svg{height:22px;width:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon{width:44px;height:44px;border-radius:50%;background:#0a101b96;backdrop-filter:blur(15px);border:1px solid #ffffff47}
+.icon:hover,.secondary:hover{background:#ffffff44}
+#panel{width:clamp(340px,32vw,560px)}
+h1,h2{margin:0;font-weight:1000;line-height:1;letter-spacing:-.065em;transform:skew(-11deg);width:fit-content}
+h1{font-size:clamp(80px,8.7vw,172px);margin:0 0 3.9vh -.035em;text-shadow:0 5px 24px #0002;-webkit-text-stroke:.024em}
+h2{font-size:clamp(38px,5vw,76px);margin:10px 0 22px}
+.eyebrow{font-size:11px;letter-spacing:.23em;display:flex;gap:10px;align-items:center;color:var(--acid);text-transform:uppercase;font-weight:800}
+.eyebrow svg{width:17px;height:17px}
+#mode{display:flex;gap:26px;border-bottom:1px solid var(--line)}
+#mode button{padding:0 0 13px;color:#c6c9ce;letter-spacing:.08em;text-transform:uppercase;font-size:14px;position:relative}
+#mode button[aria-pressed=true]{color:white}
+#mode button[aria-pressed=true]:after{content:'';position:absolute;inset:auto 0 -1px;height:3px;background:var(--acid)}
+#mode button:hover{color:var(--acid)}
+#desc{height:58px;display:flex;align-items:center;gap:14px;color:#e6e6ea;font-size:14px;font-weight:500}
+#traffic{border-left:1px solid var(--line);padding:0 0 0 14px;font-size:14px}
+#traffic:after{content:'';height:10px;width:10px;background:var(--acid);border-radius:50%}
+#traffic[aria-pressed=false]:after{background:#999}
+#paint{display:flex;align-items:center;gap:14px;margin:1.7vh 0 4vh}
+#paint button{background:var(--p);width:25px;height:25px;border-radius:50%;box-shadow:inset 0 2px 5px #fff4,inset 0 -4px 8px #0004;border:1px solid #fff3}
+#paint button[aria-pressed=true]{outline:2px solid white;outline-offset:3px}
+#paint button:hover{transform:scale(1.12)}
+#paint label{font-size:10px;letter-spacing:2px;color:#e4e6e9;margin-right:4px}
+.primary,.secondary{width:100%;padding:0 23px;border-radius:6px;height:clamp(50px,7.6vh,76px);font-weight:900;font-size:15px;letter-spacing:.095em;text-transform:uppercase}
+.primary{background:var(--acid);color:#131704;justify-content:space-between}
+.primary:hover{background:#e7ff90}
+.secondary{background:#ffffff12;border:1px solid var(--line);margin-top:10px}
+#overlay{background:#050910a8;backdrop-filter:blur(10px);display:grid;place-items:center;z-index:4}
+#dialog{width:min(420px,88vw)}
+#stats{font-size:15px;line-height:1.7;color:#e4e6eb;margin-bottom:25px;font-variant-numeric:tabular-nums}
+#info{top:calc(var(--pad) - 8px);background:#09121db8;padding:14px 20px;border-radius:9px;gap:20px;backdrop-filter:blur(12px)}
+small{display:block;letter-spacing:2px;text-transform:uppercase;color:#d7dbe0;font-weight:bold;font-size:10px;margin-bottom:4px}
+#info strong{font-size:21px;font-variant-numeric:tabular-nums}
+#metric{color:var(--acid)}
+#speedo,#map{position:absolute;bottom:var(--pad);filter:drop-shadow(0 2px 5px #0008)}
+#speedo{right:var(--pad);text-align:right;font-style:italic}
+#map{left:var(--pad);width:155px;height:155px}
+#speed{font-size:clamp(65px,7vw,115px);letter-spacing:-.06em;line-height:1.08;font-weight:900;font-variant-numeric:tabular-nums}
+#speedo small{display:inline-block;margin-left:10px;font-size:14px;color:white}
+#gear{display:inline-grid;place-items:center;border:2px solid var(--acid);width:31px;height:34px;font-size:21px;border-radius:5px;color:var(--acid);margin-right:10px;vertical-align:15px}
+#tach{height:9px;width:100%;background:#ffffff40;transform:skew(-16deg);mask:repeating-linear-gradient(90deg,black 0 6px,transparent 6px 8px)}
+#rpm{height:100%;background:var(--acid)}
+#corner{position:absolute;top:11%;left:50%;transform:translateX(-50%);font-size:18px;font-weight:800;background:#101927c9;border-bottom:3px solid var(--acid);border-radius:6px;padding:8px 14px;text-align:center}#corner.hot{border-color:#ff593d;color:#ffcfb7}@media(max-width:750px){#corner{top:13%;font-size:14px}}
+#toast{position:absolute;left:50%;top:19%;transform:translateX(-50%);background:#0c121ac9;border-radius:5px;padding:12px 18px;color:var(--acid);font-size:15px;letter-spacing:1px}
+#touch{display:none;position:absolute;inset:auto 16px max(18px,env(safe-area-inset-bottom));justify-content:space-between}
+#touch button{background:#0c121a99;border:1px solid #ffffff68;backdrop-filter:blur(8px);width:clamp(54px,9vw,90px);height:clamp(66px,11vw,115px);border-radius:14px;margin:0 2px;vertical-align:bottom;font-size:12px}
+#touch button.down,#touch #gas{background:var(--acid);color:#141916}
+#touch #gas.down{background:white}
+#touch #hand{height:50px}
+#touch button svg{width:31px;height:31px}
+@media(pointer:coarse),(max-width:780px){
+ #touch{display:flex}#foot span{display:none}#map,#speedo{bottom:calc(clamp(66px,11vw,115px) + 30px)}
+ #map{width:100px;height:100px}#speed{font-size:46px}#speedo small{font-size:10px}#gear{font-size:16px;width:23px;height:26px;vertical-align:7px}
+ .icon{width:37px;height:37px}#actions{gap:5px}#info{padding:10px 12px;gap:10px}#info strong{font-size:16px}
+ small{font-size:8px;letter-spacing:1px}
+}
+@media(max-aspect-ratio:1/1){
+ #front{background:linear-gradient(0deg,#070d17 0%,#070e18da 31%,transparent 62%);padding:0 7vw max(6vh,32px);align-items:end}
+ #panel{width:100%;max-width:560px}h1{font-size:17vw;margin:4px 0 2.7vh}#foot{display:none}#brand{font-size:9px;gap:7px;letter-spacing:1px}#brand svg{width:35px}
+ #paint{margin:0 0 3vh}#desc{height:46px}#mode button{font-size:12px}#fullscreen{display:none}
+}
+@media(max-height:580px) and (orientation:landscape){
+ :root{--pad:20px}#brand,#foot{display:none}#panel{width:300px}h1{font-size:66px;margin-bottom:14px}
+ #desc{height:43px}#paint{margin:5px 0 17px}#mode button{padding-bottom:8px;font-size:12px}#stats{margin-bottom:12px;line-height:1.35}
+ h2{font-size:36px;margin:6px 0 12px}.primary,.secondary{height:43px;font-size:13px}#map{width:85px;height:85px}
+}
+</style>
+</head>
+<body>
+<canvas id="world" aria-label="3D alpine highway"></canvas><div id="vignette"></div>
+<div id="front">
+ <div id="brand"><svg viewBox="0 0 52 24" style="fill:currentColor;stroke:none"><path d="M0 1h10l5 13L27 1h10L17 23H9zM23 23 43 1h9L32 23z"/></svg> ALPINE SERIES</div>
+ <div id="panel">
+  <div class="eyebrow"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg> Dolomites &nbsp;/&nbsp; Italy</div>
+  <h1>VELOCE</h1>
+  <div id="mode"><button id="free" aria-pressed="true">Free drive</button><button id="timed" aria-pressed="false">Time trial</button></div>
+  <div id="desc"><span id="route">Endless highway</span><button id="traffic" aria-pressed="true">Traffic on</button></div>
+  <div id="paint"><label>PAINT</label></div>
+  <button class="primary" id="start">Start engine<svg viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+ </div>
+ <div id="foot"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive</span><span><kbd>Space</kbd> Handbrake</span><span><kbd>C</kbd> Camera</span><span><kbd>Esc</kbd> Pause</span><strong>GT 6 &nbsp; / &nbsp; 6 SPEED</strong></div>
+</div>
+<div id="hud" hidden>
+ <div id="info"><div><small id="distanceLabel">Distance</small><strong id="distance">0.00 km</strong></div><div><small id="metricLabel">Overtakes</small><strong id="metric">0</strong></div></div>
+ <canvas id="map" width="330" height="330"></canvas>
+ <div id="speedo"><span id="gear">1</span><span id="speed">0</span><small>km/h</small><div id="tach"><div id="rpm"></div></div></div>
+ <div id="corner" hidden></div><div id="toast" hidden></div>
+ <div id="touch">
+  <div><button data-input="ArrowLeft" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="m16 4-8 8 8 8"/></svg></button><button data-input="ArrowRight" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="m8 4 8 8-8 8"/></svg></button></div>
+  <div><button data-input="Space" id="hand">SLIDE</button><button data-input="ArrowDown">BRAKE</button><button id="gas" data-input="ArrowUp">GAS</button></div>
+ </div>
+</div>
+<div id="actions">
+ <button class="icon" id="sound" aria-label="Mute" title="Sound (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+ <button class="icon" id="fullscreen" aria-label="Fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+ <button class="icon" id="cam" aria-label="Switch camera" title="Camera (C)" hidden><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
+ <button class="icon" id="pause" aria-label="Pause" title="Pause (Esc)" hidden><svg viewBox="0 0 24 24" style="stroke-width:4"><path d="M8 5v14m8-14v14"/></svg></button>
+</div>
+<div id="overlay" hidden><div id="dialog">
+ <div class="eyebrow" id="subtitle"></div><h2 id="title">PAUSED</h2>
+ <div id="stats"></div>
+ <button class="primary" id="resume">Resume</button><button class="secondary" id="restart">Restart</button><button class="secondary" id="home">Main menu</button>
+</div></div>
+<div id="loading">LOADING THE PASS</div>
+<script src="engine.js"></script><script src="pass.js"></script><script src="coupe.js"></script><script src="render.js"></script><script src="drive.js"></script><script src="game.js"></script>
+</body></html>
