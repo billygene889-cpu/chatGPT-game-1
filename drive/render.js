@@ -1,7 +1,6 @@
 'use strict';
-const finish=gantry(true),split=gantry(false);
-function draw(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,traffic,race,time){
- if(!gl)return drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,traffic,race,time);
+function draw(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,traffic,time){
+ if(!gl)return drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,traffic,time);
  let aspect=view.width/view.height,H=heading(s),G=grade(s),eye,pan,pitch,zoom,roll=0;
  let car=point(s,x),turn=yaw+slip;
  if(menu){
@@ -22,7 +21,6 @@ function draw(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,traffic,
  gl.uniform3fv(uniforms.eye,eye);gl.uniform4f(uniforms.lens,zoom/aspect,zoom,pan,pitch);
  gl.uniform2f(uniforms.tilt,roll,0);scenery(s);
  if(!menu){
-  if(race)for(let z of [1000,2000,3000,4000,5000])if(z-s<450&&z-s>-18)(z===5000?finish:split).draw(point(z,0),[heading(z),0,0]);
   for(let t of traffic)if(t.s-s<265&&t.s>s-15)vehicle(t.s,t.x,0,t.paint,t.s/.36)
  }
  vehicle(s,x,turn,paint,s/.36,steer*.28,brake,steer*clamp(speed/18)*.028,accel*.0026)

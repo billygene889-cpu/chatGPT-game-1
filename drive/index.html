@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#111418">
-<title>VELOCE • Alpine Drive</title>
+<title>Drift It • Endless Alpine Drifting</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none}
 :root{--acid:#d6ff43;--line:#ffffff4d;--pad:clamp(20px,4vw,78px)}
@@ -35,11 +35,12 @@ h1{font-size:clamp(80px,8.7vw,172px);margin:0 0 3.9vh -.035em;text-shadow:0 5px 
 h2{font-size:clamp(38px,5vw,76px);margin:10px 0 22px}
 .eyebrow{font-size:11px;letter-spacing:.23em;display:flex;gap:10px;align-items:center;color:var(--acid);text-transform:uppercase;font-weight:800}
 .eyebrow svg{width:17px;height:17px}
-#mode{display:flex;gap:26px;border-bottom:1px solid var(--line)}
-#mode button{padding:0 0 13px;color:#c6c9ce;letter-spacing:.08em;text-transform:uppercase;font-size:14px;position:relative}
-#mode button[aria-pressed=true]{color:white}
-#mode button[aria-pressed=true]:after{content:'';position:absolute;inset:auto 0 -1px;height:3px;background:var(--acid)}
-#mode button:hover{color:var(--acid)}
+h1{white-space:nowrap;word-spacing:-.105em;letter-spacing:-.055em}
+h1 em{color:var(--acid);font-style:normal}
+#challenge{border-bottom:1px solid var(--line);padding-bottom:16px}
+#challenge b{font-size:16px;text-transform:uppercase;letter-spacing:.12em}
+#how{margin:9px 0 0;font-weight:500;color:#f1f3f5;line-height:1.44;font-size:clamp(14px,1.1vw,19px)}
+#route{font-variant-numeric:tabular-nums}
 #desc{height:58px;display:flex;align-items:center;gap:14px;color:#e6e6ea;font-size:14px;font-weight:500}
 #traffic{border-left:1px solid var(--line);padding:0 0 0 14px;font-size:14px}
 #traffic:after{content:'';height:10px;width:10px;background:var(--acid);border-radius:50%}
@@ -68,8 +69,20 @@ small{display:block;letter-spacing:2px;text-transform:uppercase;color:#d7dbe0;fo
 #gear{display:inline-grid;place-items:center;border:2px solid var(--acid);width:31px;height:34px;font-size:21px;border-radius:5px;color:var(--acid);margin-right:10px;vertical-align:15px}
 #tach{height:9px;width:100%;background:#ffffff40;transform:skew(-16deg);mask:repeating-linear-gradient(90deg,black 0 6px,transparent 6px 8px)}
 #rpm{height:100%;background:var(--acid)}
-#corner{position:absolute;top:11%;left:50%;transform:translateX(-50%);font-size:18px;font-weight:800;background:#101927c9;border-bottom:3px solid var(--acid);border-radius:6px;padding:8px 14px;text-align:center}#corner.hot{border-color:#ff593d;color:#ffcfb7}@media(max-width:750px){#corner{top:13%;font-size:14px}}
-#toast{position:absolute;left:50%;top:19%;transform:translateX(-50%);background:#0c121ac9;border-radius:5px;padding:12px 18px;color:var(--acid);font-size:15px;letter-spacing:1px}
+#smoke{width:100%;height:100%;position:absolute;pointer-events:none}
+#corner,#toast{position:absolute;left:50%;transform:translateX(-50%);border-radius:9px;background:#09121dd9;backdrop-filter:blur(12px)}
+#corner{top:calc(var(--pad) - 8px);width:clamp(255px,24vw,365px);padding:14px 18px;font-variant-numeric:tabular-nums}
+.turnHead{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:900;letter-spacing:.04em;text-transform:uppercase}
+#bonus,#guide{color:var(--acid)}
+#progress{background:#ffffff35;height:6px;margin:10px 0 8px;transform:skew(-12deg)}
+#fill{width:0;height:100%;background:var(--acid)}
+#corner.failed #guide{color:#ff9575}
+.detail{font-size:11px;letter-spacing:.09em;font-weight:700}
+#toast{top:calc(var(--pad) + 89px);padding:9px 14px;color:var(--acid);font-size:14px;white-space:nowrap}
+@media(max-width:880px){#corner{top:80px;padding:11px 14px}#toast{top:163px}.turnHead{font-size:15px}.detail{font-size:10px}}
+@media(max-height:580px) and (orientation:landscape){#corner{top:10px;width:212px;padding:8px 10px}.turnHead{font-size:13px}.detail{font-size:9px}#progress{margin:6px 0}#toast{top:77px;font-size:11px;padding:5px 8px}}
+@media(max-width:630px) and (orientation:landscape){#actions #fullscreen{display:none}#info{left:8px!important;gap:7px!important}#actions{right:8px}}
+@media(max-width:385px){#actions #sound{display:none}#touch{inset-inline:4px!important}}
 #touch{display:none;position:absolute;inset:auto 16px max(18px,env(safe-area-inset-bottom));justify-content:space-between}
 #touch button{background:#0c121a99;border:1px solid #ffffff68;backdrop-filter:blur(8px);width:clamp(54px,9vw,90px);height:clamp(66px,11vw,115px);border-radius:14px;margin:0 2px;vertical-align:bottom;font-size:12px}
 #touch button.down,#touch #gas{background:var(--acid);color:#141916}
@@ -85,11 +98,11 @@ small{display:block;letter-spacing:2px;text-transform:uppercase;color:#d7dbe0;fo
 @media(max-aspect-ratio:1/1){
  #front{background:linear-gradient(0deg,#070d17 0%,#070e18da 31%,transparent 62%);padding:0 7vw max(6vh,32px);align-items:end}
  #panel{width:100%;max-width:560px}h1{font-size:17vw;margin:4px 0 2.7vh}#foot{display:none}#brand{font-size:9px;gap:7px;letter-spacing:1px}#brand svg{width:35px}
- #paint{margin:0 0 3vh}#desc{height:46px}#mode button{font-size:12px}#fullscreen{display:none}
+ #paint{margin:0 0 3vh}#desc{height:46px}#how{font-size:13px}#fullscreen{display:none}
 }
 @media(max-height:580px) and (orientation:landscape){
  :root{--pad:20px}#brand,#foot{display:none}#panel{width:300px}h1{font-size:66px;margin-bottom:14px}
- #desc{height:43px}#paint{margin:5px 0 17px}#mode button{padding-bottom:8px;font-size:12px}#stats{margin-bottom:12px;line-height:1.35}
+ #desc{height:43px}#paint{margin:5px 0 17px}#challenge{padding-bottom:7px}#how{font-size:12px;margin-top:3px}#stats{margin-bottom:12px;line-height:1.35}
  h2{font-size:36px;margin:6px 0 12px}.primary,.secondary{height:43px;font-size:13px}#map{width:85px;height:85px}
 }
 </style>
@@ -100,22 +113,27 @@ small{display:block;letter-spacing:2px;text-transform:uppercase;color:#d7dbe0;fo
  <div id="brand"><svg viewBox="0 0 52 24" style="fill:currentColor;stroke:none"><path d="M0 1h10l5 13L27 1h10L17 23H9zM23 23 43 1h9L32 23z"/></svg> ALPINE SERIES</div>
  <div id="panel">
   <div class="eyebrow"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg> Dolomites &nbsp;/&nbsp; Italy</div>
-  <h1>VELOCE</h1>
-  <div id="mode"><button id="free" aria-pressed="true">Free drive</button><button id="timed" aria-pressed="false">Time trial</button></div>
-  <div id="desc"><span id="route">Endless highway</span><button id="traffic" aria-pressed="true">Traffic on</button></div>
+  <h1>DRIFT <em>IT</em></h1>
+  <div id="challenge"><b>Drift every turn</b><p id="how">Steer into each bend and hold Space. Drift 18 m without hitting the rails to keep your streak.</p></div>
+  <div id="desc"><span id="route">Best score 0</span><button id="traffic" aria-pressed="false">Traffic off</button></div>
   <div id="paint"><label>PAINT</label></div>
-  <button class="primary" id="start">Start engine<svg viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+  <button class="primary" id="start">Start drifting<svg viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
  </div>
- <div id="foot"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive</span><span><kbd>Space</kbd> Handbrake</span><span><kbd>C</kbd> Camera</span><span><kbd>Esc</kbd> Pause</span><strong>GT 6 &nbsp; / &nbsp; 6 SPEED</strong></div>
+ <div id="foot"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive</span><span><kbd>Space</kbd> Drift</span><span><kbd>C</kbd> Camera</span><span><kbd>Esc</kbd> Pause</span><strong>ENDLESS &nbsp; / &nbsp; ALPINE PASS</strong></div>
 </div>
 <div id="hud" hidden>
- <div id="info"><div><small id="distanceLabel">Distance</small><strong id="distance">0.00 km</strong></div><div><small id="metricLabel">Overtakes</small><strong id="metric">0</strong></div></div>
+ <canvas id="smoke" aria-hidden="true"></canvas>
+ <div id="info"><div><small>Score</small><strong id="points">0</strong></div><div><small>Streak</small><strong id="metric">0</strong></div></div>
  <canvas id="map" width="330" height="330"></canvas>
  <div id="speedo"><span id="gear">1</span><span id="speed">0</span><small>km/h</small><div id="tach"><div id="rpm"></div></div></div>
- <div id="corner" hidden></div><div id="toast" hidden></div>
+ <div id="corner">
+   <div class="turnHead"><span id="guide"></span><span id="bonus"></span></div>
+   <div id="progress"><div id="fill"></div></div>
+   <div class="turnHead detail"><span id="tip"></span><span id="meters"></span></div>
+ </div><div id="toast" hidden></div>
  <div id="touch">
   <div><button data-input="ArrowLeft" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="m16 4-8 8 8 8"/></svg></button><button data-input="ArrowRight" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="m8 4 8 8-8 8"/></svg></button></div>
-  <div><button data-input="Space" id="hand">SLIDE</button><button data-input="ArrowDown">BRAKE</button><button id="gas" data-input="ArrowUp">GAS</button></div>
+  <div><button data-input="Space" id="hand">DRIFT</button><button data-input="ArrowDown">BRAKE</button><button id="gas" data-input="ArrowUp">GAS</button></div>
  </div>
 </div>
 <div id="actions">
@@ -130,5 +148,5 @@ small{display:block;letter-spacing:2px;text-transform:uppercase;color:#d7dbe0;fo
  <button class="primary" id="resume">Resume</button><button class="secondary" id="restart">Restart</button><button class="secondary" id="home">Main menu</button>
 </div></div>
 <div id="loading">LOADING THE PASS</div>
-<script src="engine.js?v=4"></script><script src="pass.js?v=4"></script><script src="coupe.js?v=4"></script><script src="render.js?v=4"></script><script src="drive.js?v=4"></script><script src="lite.js?v=4"></script><script src="game.js?v=4"></script>
+<script src="engine.js?v=5"></script><script src="pass.js?v=5"></script><script src="coupe.js?v=5"></script><script src="render.js?v=5"></script><script src="drive.js?v=5"></script><script src="lite.js?v=5"></script><script src="game.js?v=5"></script>
 </body></html>

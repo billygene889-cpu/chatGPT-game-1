@@ -4,7 +4,7 @@
 const lite={},tints=[];
 async function loadLite(){
  await Promise.all(['pass','gt','peaks','forest'].map(async k=>{
-  let img=new Image();img.src=k+'.webp';await img.decode();lite[k]=img
+  let img=new Image();img.src=k+'.webp?v=5';await img.decode();lite[k]=img
  }));
  lite.trees=[64,160,320,640].map(height=>Array.from({length:4},(_,i)=>{
   const ctx=surface(height/2,height);ctx.drawImage(lite.forest,i*320+2,0,315,640,0,0,height/2,height);return ctx.canvas
@@ -31,7 +31,7 @@ async function loadLite(){
   tints.push(ctx.canvas)
  }
 }
-function drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,cars,race,time){
+function drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,cars,time){
  const g=flat,w=view.width,h=view.height,ar=w/h,gt=tints[colors.indexOf(paint)]||lite.gt;
  if(menu){
   let portrait=ar<=1,z=Math.max(h/720,w/1280),q=Math.min(w/1280,h/720);
@@ -94,10 +94,6 @@ function drawLite(s,x,yaw,speed,steer,brake,slip,accel,cam,menu,shake,paint,cars
    }
    quad('#555558',p,q,k*4.8,k*4.8,.44,.68);
    quad('#b2aca7',p,q,k*4.8,k*4.8,.64,.715)
-  }
-  if(race&&Math.ceil(z/1000)*1000<prevZ&&z>0&&z<=5000){
-   g.fillStyle='#d6ff43';g.fillRect(q[0]-5.3*u,q[1]-6*u,u*10.6,u*1.2);
-   g.font='900 '+u*.84+'px Arial';g.fillStyle='#111';g.textAlign='center';g.fillText(z>4980?'FINISH':Math.ceil(z/1000)+' KM',q[0],q[1]-u*5.08)
   }
   if(z>s+1)for(let t of cars)if(t.s>=z&&t.s<prevZ){
    let [cx,b,d]=project(t.s);sprite(tints[colors.indexOf(t.paint)],3,cx+d*t.x,b,d/126)

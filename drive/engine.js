@@ -183,16 +183,12 @@ function materials(){
  g.fillStyle='#15191d';g.fillRect(0,0,1024,512);
  g.fillStyle='#e5e4d9';g.fillRect(0,0,512,144);
  function label(txt,x,y,size,color){g.font='900 '+size+'px Arial';g.fillStyle=color;g.textAlign='center';g.fillText(txt,x,y)}
- label('V E L O C E',256,110,76,'#16191c');
+ label('DRIFT IT',256,110,76,'#16191c');
  for(let i=0;i<2;i++){
   g.fillStyle='#ffd646';g.fillRect(512+i*256,0,256,256);
   g.save();g.translate(640+i*256,128);g.scale(i?1:-1,1);g.fillStyle='#161918';g.beginPath();
   for(let [x,y] of [[-102,-128],[0,-128],[103,0],[0,128],[-102,128],[0,0]])g.lineTo(x,y);
   g.fill();g.restore()
- }
- for(let i=0;i<2;i++){
-  g.fillStyle='#d6ff42';g.fillRect(0,256+i*128,1024,128);
-  label(i?'FINISH':'1000 M',512,354+i*128,90,'#14180e')
  }
  texture('signs',4,g.canvas)
 }

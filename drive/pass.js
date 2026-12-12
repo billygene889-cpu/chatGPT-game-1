@@ -33,7 +33,10 @@ function groundTextures(){
  }
 }
 // Road coordinates are longitudinal station in metres and offset across the pavement.
-const X=s=>31*sin(s/103-.75)+12*sin(s/56+2.4)+56*sin(s/212+.84);
+function X(s){
+ const z=s-34;
+ return 16*sin(z/44+.36*sin(z/111)+.12*sin(z/67))
+}
 const Y=s=>4*sin(s/125-.7)+1.15*sin(s/58+.5)+10*sin(s/298+2.9);
 const slope=s=>(X(s+1)-X(s-1))*.5, stretch=s=>hypot(1,slope(s)), heading=s=>atan(slope(s));
 const grade=s=>(Y(s+1)-Y(s-1))*.5/stretch(s);
@@ -98,11 +101,4 @@ function scenery(s){
  for(let [key,[,m]] of cache)if(key<=i+2)m.draw();
  gl.depthMask(true);gl.disable(gl.BLEND)
 }
-function gantry(end){
- let m=new Mesh();
- for(let k of [-1,1])m.box(k*5.25,2.9,0,.26,5.8,.26,rgb(0x373939));
- m.box(0,5.45,.08,10.8,1.23,.12,rgb(0x191e20));
- let v=end?.75:.5;
- m.quad([-5.3,6,0],[5.3,6,0],[5.3,4.9,0],[-5.3,4.9,0],white,5,0,v+.004,1,v+.246);
- return m.upload()
-}
+
